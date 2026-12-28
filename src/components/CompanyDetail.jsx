@@ -1,14 +1,14 @@
-import { useState } from 'react'
+import { useState, useMemo } from 'react'
 import {
   AreaChart, Area, BarChart, Bar, LineChart, Line,
   XAxis, YAxis, Tooltip, ResponsiveContainer, CartesianGrid, ReferenceLine
 } from 'recharts'
-import { X, TrendingUp, AlertTriangle, CheckCircle, Users, Calendar } from 'lucide-react'
+import { X, TrendingUp, AlertTriangle, CheckCircle, Users, Calendar, Bell, DollarSign, Newspaper, FileText, ExternalLink } from 'lucide-react'
 import { projectReturn, calcRiskScore, RISK_LABELS, fmtLKR, fmtPct, calcEPSGrowth } from '../utils/finance'
 import { useStockChart } from '../hooks/useCseData'
 
 const CHART_PERIODS = ['1W','1M','3M','6M','1Y','5Y']
-const TABS = ['Overview','Financials','Dividends','Return Calculator','Related']
+const TABS = ['Overview','Financials','Dividends','Announcements','Return Calculator','Related']
 
 const tooltipStyle = {
   backgroundColor: '#152D52',
@@ -18,8 +18,9 @@ const tooltipStyle = {
   fontSize: 12,
 }
 
-export default function CompanyDetail({ company: c, liveDetail, onClose }) {
+export default function CompanyDetail({ company: c, liveDetail, announcements = [], onClose }) {
   const [tab, setTab]           = useState('Overview')
+  const [annSubFilter, setAnnSubFilter] = useState('all') // 'all' | 'dividend' | 'news' | 'financial'
   const [chartPeriod, setChartPeriod] = useState('3M')
   const [investAmt, setInvestAmt]   = useState(100000)
   const [investYears, setInvestYears] = useState(5)
@@ -36,10 +37,10 @@ export default function CompanyDetail({ company: c, liveDetail, onClose }) {
     if (!prev?.eps || prev.eps === 0) return 0
     return +((((f.eps - prev.eps) / Math.abs(prev.eps)) * 100).toFixed(1))
   })
-  const riskScore = calcRiskScore(c.de, c.icr, epsGrowthArr)
+  const riskScore = calcRiskScore(c.de ?? null, c.icr ?? null, epsGrowthArr)
   const risk = RISK_LABELS[riskScore]
 
-  const avg3yrEPSGrowth = epsGrowthArr.slice(-3).reduce((a, b) => a + b, 0) / 3
+  const avg3yrEPSGrowth = epsGrowthArr.length > 0 ? epsGrowthArr.slice(-3).reduce((a, b) => a + b, 0) / Math.min(epsGrowthArr.length, 3) : 5
   const proj = projectReturn(investAmt, avg3yrEPSGrowth * 0.8, c.divYield || 0, investYears, reinvestDiv)
 
   const revenueData = financials.map(f => ({ year: f.year, revenue: f.revenue, netIncome: f.netIncome }))
@@ -56,6 +57,44 @@ export default function CompanyDetail({ company: c, liveDetail, onClose }) {
   const projData    = proj.yearlyData.map(d => ({
     year: `Y${d.year}`, value: d.value, cumDiv: d.cumDiv,
   }))
+
+  // Filter announcements for this specific company
+  const companyAnnouncements = useMemo(() => {
+    if (!c) return []
+    const qSym = (c.symbol || '').toUpperCase()
+    const qTicker = (c.ticker || (c.symbol ? c.symbol.split('.')[0] : '')).toUpperCase()
+    const qName = (c.name || '').toUpperCase()
+
+    return announcements.filter(a => {
+      const annSym = (a.symbol || a.stockSymbol || '').toUpperCase()
+      const annTicker = (a.ticker || (a.symbol ? a.symbol.split('.')[0] : '')).toUpperCase()
+      const annCo = (a.companyName || a.company || '').toUpperCase()
+      const annSub = (a.subject || a.title || '').toUpperCase()
+
+      if (annTicker && annTicker === qTicker) return true
+      if (annSym && (annSym === qSym || annSym.startsWith(qTicker + '.'))) return true
+      if (annCo && (annCo.includes(qTicker) || (qName && (annCo.includes(qName) || qName.includes(annCo))))) return true
+      if (annSub && (annSub.includes(qTicker) || (qName && annSub.includes(qName)))) return true
+      return false
+    })
+  }, [announcements, c])
+
+  const filteredCompanyAnnouncements = useMemo(() => {
+    if (annSubFilter === 'all') return companyAnnouncements
+    return companyAnnouncements.filter(a => {
+      const cat = a.category === 'dividend' ? 'dividend' : a.category === 'financial' ? 'financial' : 'news'
+      return cat === annSubFilter
+    })
+  }, [companyAnnouncements, annSubFilter])
+
+  const annCounts = useMemo(() => {
+    const counts = { all: companyAnnouncements.length, dividend: 0, news: 0, financial: 0 }
+    companyAnnouncements.forEach(a => {
+      const cat = a.category === 'dividend' ? 'dividend' : a.category === 'financial' ? 'financial' : 'news'
+      counts[cat] = (counts[cat] || 0) + 1
+    })
+    return counts
+  }, [companyAnnouncements])
 
   // Use live API data if available
   const livePrice    = liveDetail?.lastTradedPrice || c.price
@@ -352,6 +391,184 @@ export default function CompanyDetail({ company: c, liveDetail, onClose }) {
                 </div>
               </div>
             </>
+          )}
+
+          {/* ── ANNOUNCEMENTS ── */}
+          {tab === 'Announcements' && (
+            <div className="space-y-4">
+              <div className="flex flex-wrap items-center justify-between gap-2 border-b border-cse-border pb-3">
+                <div className="flex items-center gap-1.5 flex-wrap">
+                  <button
+                    onClick={() => setAnnSubFilter('all')}
+                    className={`text-xs px-2.5 py-1 rounded transition-colors ${
+                      annSubFilter === 'all'
+                        ? 'bg-cse-gold/20 text-cse-gold font-medium border border-cse-gold/30'
+                        : 'text-cse-muted hover:text-white'
+                    }`}
+                  >
+                    All ({annCounts.all})
+                  </button>
+
+                  <button
+                    onClick={() => setAnnSubFilter('dividend')}
+                    className={`text-xs px-2.5 py-1 rounded transition-colors flex items-center gap-1 ${
+                      annSubFilter === 'dividend'
+                        ? 'bg-cse-gold/20 text-cse-gold font-medium border border-cse-gold/30'
+                        : 'text-cse-muted hover:text-white'
+                    }`}
+                  >
+                    <DollarSign size={12} />
+                    Dividends ({annCounts.dividend})
+                  </button>
+
+                  <button
+                    onClick={() => setAnnSubFilter('news')}
+                    className={`text-xs px-2.5 py-1 rounded transition-colors flex items-center gap-1 ${
+                      annSubFilter === 'news'
+                        ? 'bg-sky-400/20 text-sky-400 font-medium border border-sky-400/30'
+                        : 'text-cse-muted hover:text-white'
+                    }`}
+                  >
+                    <Newspaper size={12} />
+                    News ({annCounts.news})
+                  </button>
+
+                  <button
+                    onClick={() => setAnnSubFilter('financial')}
+                    className={`text-xs px-2.5 py-1 rounded transition-colors flex items-center gap-1 ${
+                      annSubFilter === 'financial'
+                        ? 'bg-cse-up/20 text-cse-up font-medium border border-cse-up/30'
+                        : 'text-cse-muted hover:text-white'
+                    }`}
+                  >
+                    <TrendingUp size={12} />
+                    Financials ({annCounts.financial})
+                  </button>
+                </div>
+
+                <a
+                  href={`https://www.cse.lk/pages/company-profile/company-profile.component.html?symbol=${c.symbol}`}
+                  target="_blank"
+                  rel="noreferrer"
+                  className="text-xs text-cse-tealt hover:underline inline-flex items-center gap-1"
+                >
+                  CSE Profile Filings <ExternalLink size={11} />
+                </a>
+              </div>
+
+              {filteredCompanyAnnouncements.length === 0 ? (
+                <div className="card p-8 text-center text-cse-muted">
+                  <Bell size={24} className="mx-auto mb-2 opacity-30 text-cse-gold" />
+                  <div className="text-white text-sm font-medium">No {annSubFilter !== 'all' ? annSubFilter : ''} announcements recorded</div>
+                  <p className="text-xs text-cse-muted mt-1 max-w-md mx-auto">
+                    No matching filings found in the active feed for {c.name}. You can review full historical filings directly on the official CSE portal.
+                  </p>
+                  <a
+                    href={`https://www.cse.lk/pages/company-profile/company-profile.component.html?symbol=${c.symbol}`}
+                    target="_blank"
+                    rel="noreferrer"
+                    className="mt-3 inline-flex items-center gap-1.5 text-xs text-cse-gold border border-cse-gold/30 hover:bg-cse-gold/10 px-3 py-1.5 rounded transition-colors"
+                  >
+                    Open {c.ticker} on CSE <ExternalLink size={10} />
+                  </a>
+                </div>
+              ) : (
+                <div className="space-y-3">
+                  {filteredCompanyAnnouncements.map((a, i) => {
+                    const isDiv = a.category === 'dividend'
+                    const isFin = a.category === 'financial'
+                    const date = a.createdDate || a.date || a.announcementDate
+                    const pdfUrl = a.attachmentPath || a.pdfUrl || a.link
+
+                    return (
+                      <div
+                        key={i}
+                        className={`card p-4 border ${
+                          isDiv
+                            ? 'border-cse-gold/30 bg-cse-gold/[0.03]'
+                            : isFin
+                            ? 'border-cse-up/20 bg-cse-up/[0.02]'
+                            : 'border-cse-border'
+                        }`}
+                      >
+                        <div className="flex items-start justify-between gap-3">
+                          <div className="flex items-start gap-2.5 flex-1">
+                            <div
+                              className={`w-7 h-7 rounded flex items-center justify-center shrink-0 mt-0.5 border ${
+                                isDiv
+                                  ? 'bg-cse-gold/10 text-cse-gold border-cse-gold/30'
+                                  : isFin
+                                  ? 'bg-cse-up/10 text-cse-up border-cse-up/30'
+                                  : 'bg-sky-400/10 text-sky-400 border-sky-400/30'
+                              }`}
+                            >
+                              {isDiv ? (
+                                <DollarSign size={14} />
+                              ) : isFin ? (
+                                <TrendingUp size={14} />
+                              ) : (
+                                <Newspaper size={14} />
+                              )}
+                            </div>
+                            <div className="flex-1 min-w-0">
+                              <h4 className="text-white text-sm font-medium leading-snug">
+                                {a.subject || a.title || a.headline}
+                              </h4>
+                              <div className="flex flex-wrap items-center gap-2 mt-1 text-xs">
+                                <span
+                                  className={`px-1.5 py-0.5 rounded border text-[11px] font-medium ${
+                                    isDiv
+                                      ? 'text-cse-gold border-cse-gold/30 bg-cse-gold/10'
+                                      : isFin
+                                      ? 'text-cse-up border-cse-up/30 bg-cse-up/10'
+                                      : 'text-sky-400 border-sky-400/30 bg-sky-400/10'
+                                  }`}
+                                >
+                                  {isDiv ? 'Dividend Declaration' : isFin ? 'Financial Statement' : 'Corporate News'}
+                                </span>
+                                {date && (
+                                  <span className="text-cse-muted">
+                                    {new Date(date).toLocaleDateString('en-LK', {
+                                      day: '2-digit',
+                                      month: 'short',
+                                      year: 'numeric',
+                                    })}
+                                  </span>
+                                )}
+                                {a.dividendAmount && (
+                                  <span className="font-mono text-cse-gold font-semibold">
+                                    LKR {a.dividendAmount.toFixed(2)}/share
+                                  </span>
+                                )}
+                              </div>
+                            </div>
+                          </div>
+                        </div>
+
+                        {(a.description || a.body) && (
+                          <p className="mt-3 text-xs text-cse-muted leading-relaxed pl-9">
+                            {a.description || a.body}
+                          </p>
+                        )}
+
+                        {pdfUrl && (
+                          <div className="mt-3 pl-9">
+                            <a
+                              href={pdfUrl.startsWith('http') ? pdfUrl : `https://cdn.cse.lk/${pdfUrl}`}
+                              target="_blank"
+                              rel="noreferrer"
+                              className="inline-flex items-center gap-1.5 text-xs text-cse-tealt hover:text-white border border-cse-tealt/30 hover:bg-cse-tealt/10 px-2.5 py-1 rounded transition-colors"
+                            >
+                              <FileText size={11} /> View Official PDF Filing <ExternalLink size={10} />
+                            </a>
+                          </div>
+                        )}
+                      </div>
+                    )
+                  })}
+                </div>
+              )}
+            </div>
           )}
 
           {/* ── RETURN CALCULATOR ── */}

@@ -1,7 +1,22 @@
 import { useState, useEffect, useCallback, useRef } from 'react'
 import * as api from '../utils/cseApi'
+import { SEED_ANNOUNCEMENTS } from '../data/seedAnnouncements'
 
 const REFRESH_INTERVAL = 5 * 60 * 1000 // 5 minutes
+
+export function categorizeAnnouncement(a) {
+  if (a.category && (a.category === 'dividend' || a.category === 'news' || a.category === 'financial')) {
+    return a.category
+  }
+  const text = `${a.subject || ''} ${a.title || ''} ${a.headline || ''} ${a.description || ''} ${a.type || ''}`.toLowerCase()
+  if (/dividend|interim\s+div|final\s+div|scrip|drip|distribution/i.test(text)) {
+    return 'dividend'
+  }
+  if (/financial\s+statement|quarterly|interim\s+report|annual\s+report|audited|unaudited|accounts/i.test(text) || a.sourceCategory === 'financial') {
+    return 'financial'
+  }
+  return 'news'
+}
 
 /** Hook: market summary + ASPI with auto-refresh */
 export function useMarketSummary() {
@@ -47,10 +62,33 @@ export function useTrades() {
   const fetch = useCallback(async () => {
     try {
       setError(null)
-      const res = await api.fetchTradeSummary()
-      // CSE API returns array or wrapped object — normalise
-      const list = Array.isArray(res) ? res : (res?.reqData || res?.data || [])
-      setTrades(list)
+      const [resSummary, resPrices] = await Promise.allSettled([
+        api.fetchTradeSummary(),
+        api.fetchTodaySharePrices(),
+      ])
+
+      const listSummary = resSummary.status === 'fulfilled'
+        ? (Array.isArray(resSummary.value) ? resSummary.value : (resSummary.value?.reqData || resSummary.value?.data || []))
+        : []
+      const listPrices = resPrices.status === 'fulfilled'
+        ? (Array.isArray(resPrices.value) ? resPrices.value : (resPrices.value?.reqData || resPrices.value?.data || []))
+        : []
+
+      const map = new Map()
+      listPrices.forEach(item => {
+        const sym = item.symbol || item.stockSymbol || ''
+        if (sym) map.set(sym, { ...item, symbol: sym })
+      })
+      listSummary.forEach(item => {
+        const sym = item.symbol || item.stockSymbol || ''
+        if (sym) {
+          const ex = map.get(sym) || {}
+          map.set(sym, { ...ex, ...item, symbol: sym })
+        }
+      })
+
+      const list = Array.from(map.values())
+      setTrades(list.length > 0 ? list : (listSummary.length > 0 ? listSummary : listPrices))
       setLastUpdated(new Date())
     } catch (e) {
       setError(e.message)
@@ -108,16 +146,27 @@ export function useAnnouncements() {
   const fetch = useCallback(async () => {
     try {
       setError(null)
-      const [fin, gen] = await Promise.all([
-        api.fetchFinancialAnnouncements(),
-        api.fetchAnnouncements(),
-      ])
-      const finList = Array.isArray(fin) ? fin : (fin?.reqData || [])
-      const genList = Array.isArray(gen) ? gen : (gen?.reqData || [])
-      const combined = [
-        ...finList.map(a => ({ ...a, category: 'financial' })),
-        ...genList.map(a => ({ ...a, category: 'general' })),
-      ].sort((a, b) => new Date(b.date || b.createdDate || 0) - new Date(a.date || a.createdDate || 0))
+      let combined = []
+      try {
+        const [fin, gen] = await Promise.all([
+          api.fetchFinancialAnnouncements(),
+          api.fetchAnnouncements(),
+        ])
+        const finList = Array.isArray(fin) ? fin : (fin?.reqData || [])
+        const genList = Array.isArray(gen) ? gen : (gen?.reqData || [])
+        const live = [
+          ...finList.map(a => ({ ...a, sourceCategory: 'financial' })),
+          ...genList.map(a => ({ ...a, sourceCategory: 'general' })),
+        ].map(a => ({
+          ...a,
+          category: categorizeAnnouncement(a),
+        }))
+        combined = live.length > 0 ? live : SEED_ANNOUNCEMENTS
+      } catch {
+        combined = SEED_ANNOUNCEMENTS
+      }
+
+      combined.sort((a, b) => new Date(b.date || b.createdDate || b.announcementDate || 0) - new Date(a.date || a.createdDate || a.announcementDate || 0))
       if (prevCountRef.current > 0 && combined.length > prevCountRef.current) {
         setHasNew(true)
       }
@@ -126,6 +175,7 @@ export function useAnnouncements() {
       setLastUpdated(new Date())
     } catch (e) {
       setError(e.message)
+      setAnnouncements(SEED_ANNOUNCEMENTS)
     } finally {
       setLoading(false)
     }

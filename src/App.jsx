@@ -1,13 +1,15 @@
-import { useState, useCallback } from 'react'
+import { useState, useCallback, useMemo } from 'react'
 import Header         from './components/Header'
 import MarketOverview from './components/MarketOverview'
 import CompanyList    from './components/CompanyList'
 import CompanyDetail  from './components/CompanyDetail'
 import AnnouncementsFeed from './components/AnnouncementsFeed'
+import MarketAnalysis from './components/MarketAnalysis'
 import { useMarketSummary, useTopMovers, useTrades, useAnnouncements, useCompanyDetail } from './hooks/useCseData'
 import { SEED_COMPANIES } from './data/seedCompanies'
+import { buildAnalyzableSecurities } from './data/allCseCompanies'
 
-const NAV_TABS = ['Dashboard', 'Companies', 'Announcements']
+const NAV_TABS = ['Dashboard', 'Companies', 'Market Analysis', 'Announcements']
 
 export default function App() {
   const [activeTab, setActiveTab]       = useState('Dashboard')
@@ -19,10 +21,32 @@ export default function App() {
   const { announcements, loading: annLoading, lastUpdated: annUpdated, hasNew, clearNew, refresh: refreshAnn } = useAnnouncements()
   const { data: liveDetail } = useCompanyDetail(selectedCompany?.symbol)
 
+  // Build full analyzable universe combining seed 10-yr companies, all CSE sectors, and live trades
+  const allSecurities = useMemo(() => {
+    return buildAnalyzableSecurities(SEED_COMPANIES, trades)
+  }, [trades])
+
   const handleRefresh = useCallback(() => {
     refreshMarket()
     refreshAnn()
   }, [refreshMarket, refreshAnn])
+
+  const handleSelectCompanyByTicker = useCallback((ticker) => {
+    const found = allSecurities.find(c => c.ticker === ticker || c.symbol === ticker || c.symbol?.startsWith(ticker + '.'))
+    if (found) {
+      setSelectedCompany(found)
+    } else {
+      const isX = ticker.includes('.X') || ticker.endsWith('X')
+      setSelectedCompany({
+        symbol: ticker.includes('.') ? ticker : `${ticker}.${isX ? 'X0000' : 'N0000'}`,
+        ticker,
+        name: ticker,
+        sector: 'Listed',
+        financials: [],
+        shareType: isX ? 'X' : 'N',
+      })
+    }
+  }, [allSecurities])
 
   return (
     <div className="min-h-screen bg-cse-navy font-body">
@@ -93,6 +117,7 @@ export default function App() {
                   lastUpdated={annUpdated}
                   hasNew={hasNew}
                   onClearNew={clearNew}
+                  onSelectCompany={handleSelectCompanyByTicker}
                 />
               </div>
             </div>
@@ -104,11 +129,27 @@ export default function App() {
             <div className="mb-4">
               <h1 className="font-display text-2xl text-white">All Companies</h1>
               <p className="text-cse-muted text-sm mt-1">
-                {SEED_COMPANIES.length} companies with 10-year financial history. Live prices update every 5 minutes.
+                {allSecurities.length} listed securities (Ordinary Voting &amp; Non-Voting) across all sectors. Live prices from CSE.
               </p>
             </div>
             <CompanyList
-              companies={SEED_COMPANIES}
+              companies={allSecurities}
+              liveTrades={trades}
+              onSelectCompany={setSelectedCompany}
+            />
+          </div>
+        )}
+
+        {activeTab === 'Market Analysis' && (
+          <div>
+            <div className="mb-4">
+              <h1 className="font-display text-2xl text-white">Market Analysis</h1>
+              <p className="text-cse-muted text-sm mt-1">
+                Multi-factor scoring, Ordinary Voting (N) vs Non-Voting (X) comparative analysis, and 10-year valuation trends across CSE companies.
+              </p>
+            </div>
+            <MarketAnalysis
+              companies={allSecurities}
               liveTrades={trades}
               onSelectCompany={setSelectedCompany}
             />
@@ -120,7 +161,7 @@ export default function App() {
             <div className="mb-4">
               <h1 className="font-display text-2xl text-white">Announcements & Filings</h1>
               <p className="text-cse-muted text-sm mt-1">
-                Annual reports, quarterly results, dividend declarations, and notices from CSE. Auto-refreshes every 10 minutes.
+                Annual reports, quarterly results, dividend declarations, and corporate news from the Colombo Stock Exchange.
               </p>
             </div>
             <AnnouncementsFeed
@@ -129,6 +170,7 @@ export default function App() {
               lastUpdated={annUpdated}
               hasNew={hasNew}
               onClearNew={clearNew}
+              onSelectCompany={handleSelectCompanyByTicker}
             />
           </div>
         )}
@@ -140,6 +182,7 @@ export default function App() {
         <CompanyDetail
           company={selectedCompany}
           liveDetail={liveDetail}
+          announcements={announcements}
           onClose={() => setSelectedCompany(null)}
         />
       )}

@@ -33,6 +33,11 @@ export async function fetchTradeSummary() {
   return post('tradeSummary', {})
 }
 
+/** All today's share prices across all listed securities */
+export async function fetchTodaySharePrices() {
+  return post('todaySharePrice', {})
+}
+
 /** Detailed info for a single stock by symbol e.g. "JKH.N0000" */
 export async function fetchCompanyInfo(symbol) {
   return post('companyInfoSummery', { symbol })
