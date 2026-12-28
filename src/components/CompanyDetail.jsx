@@ -6,8 +6,9 @@ import {
 import { X, TrendingUp, AlertTriangle, CheckCircle, Users, Calendar, Bell, DollarSign, Newspaper, FileText, ExternalLink } from 'lucide-react'
 import { projectReturn, calcRiskScore, RISK_LABELS, fmtLKR, fmtPct, calcEPSGrowth } from '../utils/finance'
 import { useStockChart } from '../hooks/useCseData'
+import { LIVE_AVAILABLE } from '../utils/cseApi'
 
-const CHART_PERIODS = ['1W','1M','3M','6M','1Y','5Y']
+const CHART_PERIODS = ['1D','1W','1M','3M','6M','1Y']
 const TABS = ['Overview','Financials','Dividends','Announcements','Return Calculator','Related']
 
 const tooltipStyle = {
@@ -18,7 +19,7 @@ const tooltipStyle = {
   fontSize: 12,
 }
 
-export default function CompanyDetail({ company: c, liveDetail, announcements = [], onClose }) {
+export default function CompanyDetail({ company: c, liveDetail, announcements = [], isSample = false, onClose }) {
   const [tab, setTab]           = useState('Overview')
   const [annSubFilter, setAnnSubFilter] = useState('all') // 'all' | 'dividend' | 'news' | 'financial'
   const [chartPeriod, setChartPeriod] = useState('3M')
@@ -122,9 +123,9 @@ export default function CompanyDetail({ company: c, liveDetail, announcements = 
           </div>
           <div className="text-right">
             <div className="font-mono text-white text-2xl">LKR {Number(livePrice).toFixed(2)}</div>
-            {liveChange && (
+            {liveChange != null && (
               <div className={`font-mono text-sm ${liveChange >= 0 ? 'text-cse-up' : 'text-cse-down'}`}>
-                {liveChange >= 0 ? '+' : ''}{liveChange}%
+                {liveChange >= 0 ? '+' : ''}{Number(liveChange).toFixed(2)}%
               </div>
             )}
             <button onClick={onClose} className="btn-ghost mt-2 text-xs flex items-center gap-1 ml-auto">
@@ -199,7 +200,7 @@ export default function CompanyDetail({ company: c, liveDetail, announcements = 
                   </ResponsiveContainer>
                 ) : (
                   <div className="h-32 flex items-center justify-center text-cse-muted text-sm">
-                    Live chart loads when market is open
+                    {LIVE_AVAILABLE ? 'No chart data for this period' : 'Live chart works when running locally'}
                   </div>
                 )}
               </div>
@@ -396,6 +397,11 @@ export default function CompanyDetail({ company: c, liveDetail, announcements = 
           {/* ── ANNOUNCEMENTS ── */}
           {tab === 'Announcements' && (
             <div className="space-y-4">
+              {isSample && (
+                <div className="px-3 py-2 text-xs text-cse-warn bg-cse-warn/10 border border-cse-warn/20 rounded">
+                  Sample announcements for demonstration, not real or current filings.
+                </div>
+              )}
               <div className="flex flex-wrap items-center justify-between gap-2 border-b border-cse-border pb-3">
                 <div className="flex items-center gap-1.5 flex-wrap">
                   <button

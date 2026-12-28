@@ -200,7 +200,7 @@ export function buildAnalyzableSecurities(seedCompanies = [], liveTrades = []) {
           price:     parseFloat(t.lastTradedPrice || t.price || t.closingPrice || 0),
           change:    parseFloat(t.change || 0),
           changePct: parseFloat(t.percentageChange || t.changePercentage || 0),
-          volume:    parseInt(t.volume || t.tradeVolume || 0, 10),
+          volume:    parseInt(t.sharevolume || t.volume || 0, 10),
           name:      t.name || t.companyName || t.stockName,
           sector:    t.sector || t.industry,
         })

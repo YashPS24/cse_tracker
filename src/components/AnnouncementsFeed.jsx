@@ -136,6 +136,8 @@ export default function AnnouncementsFeed({
   onClearNew,
   selectedCompanyTicker = null,
   onSelectCompany = null,
+  liveUnavailable = false,
+  isSample = false,
 }) {
   const [filter, setFilter] = useState('all') // 'all' | 'news' | 'dividend' | 'financial'
   const [companySearch, setCompanySearch] = useState(selectedCompanyTicker || '')
@@ -190,6 +192,12 @@ export default function AnnouncementsFeed({
 
   return (
     <div className="card overflow-hidden">
+      {isSample && (
+        <div className="px-4 py-2 text-xs text-cse-warn bg-cse-warn/10 border-b border-cse-warn/20">
+          Sample announcements for demonstration, not real or current filings.{' '}
+          {liveUnavailable ? 'Live ones load when you run the app on your own computer.' : 'Live announcements could not be loaded.'}
+        </div>
+      )}
       {/* Header */}
       <div className="flex items-center justify-between px-4 py-3 border-b border-cse-border bg-cse-navy/80">
         <div className="flex items-center gap-2">

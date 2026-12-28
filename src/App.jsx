@@ -8,6 +8,7 @@ import MarketAnalysis from './components/MarketAnalysis'
 import { useMarketSummary, useTopMovers, useTrades, useAnnouncements, useCompanyDetail } from './hooks/useCseData'
 import { SEED_COMPANIES } from './data/seedCompanies'
 import { buildAnalyzableSecurities } from './data/allCseCompanies'
+import { LIVE_AVAILABLE } from './utils/cseApi'
 
 const NAV_TABS = ['Dashboard', 'Companies', 'Market Analysis', 'Announcements']
 
@@ -17,8 +18,8 @@ export default function App() {
 
   const { data: marketData, status: marketStatus, loading: mktLoading, lastUpdated: mktUpdated, refresh: refreshMarket } = useMarketSummary()
   const { gainers, losers, loading: moversLoading } = useTopMovers()
-  const { trades, loading: tradesLoading } = useTrades()
-  const { announcements, loading: annLoading, lastUpdated: annUpdated, hasNew, clearNew, refresh: refreshAnn } = useAnnouncements()
+  const { trades, loading: tradesLoading, error: tradesError } = useTrades()
+  const { announcements, isSample: annSample, loading: annLoading, lastUpdated: annUpdated, hasNew, clearNew, refresh: refreshAnn } = useAnnouncements()
   const { data: liveDetail } = useCompanyDetail(selectedCompany?.symbol)
 
   // Build full analyzable universe combining seed 10-yr companies, all CSE sectors, and live trades
@@ -56,7 +57,18 @@ export default function App() {
         lastUpdated={mktUpdated}
         onRefresh={handleRefresh}
         hasNewAnnouncements={hasNew}
+        liveUnavailable={!LIVE_AVAILABLE}
       />
+
+      {!LIVE_AVAILABLE && (
+        <div className="border-b border-cse-gold/20 bg-cse-gold/5">
+          <div className="max-w-screen-2xl mx-auto px-4 py-2 text-xs text-cse-muted">
+            <span className="text-cse-gold font-medium">Public site:</span> live CSE prices and announcements aren't available here because the CSE only serves its data to its own website.
+            Company financials, dividends and calculators work fully. For live data, run CSE Tracker on your own computer:{' '}
+            <a href="https://github.com/YashPS24/cse_tracker#live-data-on-your-own-computer" target="_blank" rel="noreferrer" className="text-cse-gold hover:underline">how ↗</a>
+          </div>
+        </div>
+      )}
 
       {/* Nav */}
       <div className="border-b border-cse-border bg-cse-navylt/50 sticky top-[57px] z-30 backdrop-blur">
@@ -87,6 +99,10 @@ export default function App() {
               losers={losers}
               loading={moversLoading}
               sectors={[]} // populated from API when available
+              liveUnavailable={!LIVE_AVAILABLE}
+              tradesOk={trades.length > 0}
+              annOk={announcements.length > 0 && !annSample}
+              tradesError={tradesError}
             />
 
             {/* Two-column layout: company list + announcement feed */}
@@ -114,10 +130,12 @@ export default function App() {
                 <AnnouncementsFeed
                   announcements={announcements}
                   loading={annLoading}
+                  isSample={annSample}
                   lastUpdated={annUpdated}
                   hasNew={hasNew}
                   onClearNew={clearNew}
                   onSelectCompany={handleSelectCompanyByTicker}
+                  liveUnavailable={!LIVE_AVAILABLE}
                 />
               </div>
             </div>
@@ -129,7 +147,7 @@ export default function App() {
             <div className="mb-4">
               <h1 className="font-display text-2xl text-white">All Companies</h1>
               <p className="text-cse-muted text-sm mt-1">
-                {allSecurities.length} listed securities (Ordinary Voting &amp; Non-Voting) across all sectors. Live prices from CSE.
+                {allSecurities.length} listed securities (Ordinary Voting &amp; Non-Voting) across all sectors. {LIVE_AVAILABLE ? 'Live prices from CSE, updated every 5 minutes.' : 'Prices shown are from the built-in data (live prices work when running locally).'}
               </p>
             </div>
             <CompanyList
@@ -161,16 +179,18 @@ export default function App() {
             <div className="mb-4">
               <h1 className="font-display text-2xl text-white">Announcements & Filings</h1>
               <p className="text-cse-muted text-sm mt-1">
-                Annual reports, quarterly results, dividend declarations, and corporate news from the Colombo Stock Exchange.
+                Annual reports, quarterly results, dividend declarations, and corporate news from the Colombo Stock Exchange. {LIVE_AVAILABLE ? 'Auto-refreshes every 10 minutes.' : 'Live announcements are available when running locally.'}
               </p>
             </div>
             <AnnouncementsFeed
               announcements={announcements}
               loading={annLoading}
+              isSample={annSample}
               lastUpdated={annUpdated}
               hasNew={hasNew}
               onClearNew={clearNew}
               onSelectCompany={handleSelectCompanyByTicker}
+              liveUnavailable={!LIVE_AVAILABLE}
             />
           </div>
         )}
@@ -183,6 +203,7 @@ export default function App() {
           company={selectedCompany}
           liveDetail={liveDetail}
           announcements={announcements}
+          isSample={annSample}
           onClose={() => setSelectedCompany(null)}
         />
       )}
