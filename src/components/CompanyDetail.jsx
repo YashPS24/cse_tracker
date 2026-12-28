@@ -106,10 +106,10 @@ export default function CompanyDetail({ company: c, liveDetail, announcements = 
 
   return (
     <div className="fixed inset-0 z-50 flex items-stretch justify-end bg-black/60 backdrop-blur-sm">
-      <div className="w-full max-w-3xl h-full bg-cse-navy border-l border-cse-border overflow-y-auto animate-slide-up flex flex-col">
+      <div className="w-full max-w-3xl h-full bg-cse-navy/75 backdrop-blur-xl border-l border-white/10 overflow-y-auto animate-slide-up flex flex-col">
 
         {/* Panel header */}
-        <div className="sticky top-0 z-10 bg-cse-navy border-b border-cse-border px-6 py-4 flex items-start justify-between gap-4">
+        <div className="sticky top-0 z-10 bg-cse-navy/85 backdrop-blur-lg border-b border-white/10 px-6 py-4 flex items-start justify-between gap-4">
           <div>
             <div className="flex items-center gap-3">
               <span className="font-mono text-cse-gold text-lg font-medium">{c.ticker}</span>
@@ -381,12 +381,12 @@ export default function CompanyDetail({ company: c, liveDetail, announcements = 
                   <span className="text-cse-gold font-mono">LKR {((100000 * c.divYield) / 100).toFixed(0)}</span> per year as cash dividend income.
                 </div>
                 <div className="grid grid-cols-2 gap-3 mt-2">
-                  <div className="bg-cse-navy rounded-lg p-3 border border-cse-border">
+                  <div className="bg-cse-navy/50 rounded-lg p-3 border border-cse-border">
                     <div className="text-xs text-cse-muted mb-1">Take as cash</div>
                     <div className="font-mono text-white">LKR {((100000 * c.divYield) / 100).toFixed(0)}/yr</div>
                     <div className="text-xs text-cse-muted mt-1">Passive income stream</div>
                   </div>
-                  <div className="bg-cse-navy rounded-lg p-3 border border-cse-gold/20">
+                  <div className="bg-cse-navy/50 rounded-lg p-3 border border-cse-gold/20">
                     <div className="text-xs text-cse-muted mb-1">Reinvest (DRIP)</div>
                     <div className="font-mono text-cse-gold">Compounding boost</div>
                     <div className="text-xs text-cse-muted mt-1">Buys more shares each year</div>
@@ -611,7 +611,7 @@ export default function CompanyDetail({ company: c, liveDetail, announcements = 
                   </div>
                 </div>
 
-                <div className="text-xs text-cse-muted bg-cse-navy rounded p-2">
+                <div className="text-xs text-cse-muted bg-cse-navy/50 rounded p-2">
                   Using 3-year avg EPS growth of <span className="text-white font-mono">{avg3yrEPSGrowth.toFixed(1)}%</span> and dividend yield of <span className="text-cse-gold font-mono">{c.divYield}%</span>
                 </div>
               </div>

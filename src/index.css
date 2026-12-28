@@ -2,10 +2,26 @@
 @tailwind components;
 @tailwind utilities;
 
+/* One wallpaper behind the whole app. To use your own picture, put it in public/ and change the file name here.
+   --wall-shade darkens the picture so text stays readable: raise it for bright photos. */
+:root {
+  --wallpaper: url("/wallpaper.svg");
+  --wall-shade: rgba(8, 20, 40, 0.30);
+}
+body::before {
+  content: "";
+  position: fixed;
+  inset: 0;
+  z-index: -1;
+  pointer-events: none;
+  background: linear-gradient(var(--wall-shade), var(--wall-shade)), var(--wallpaper) center / cover no-repeat;
+}
+
 @layer base {
   * { box-sizing: border-box; }
+  html { background-color: #0B1F3A; }
+  select option { background-color: #0B1F3A; color: #E8EDF5; }
   body {
-    background-color: #0B1F3A;
     color: #E8EDF5;
     font-family: 'DM Sans', sans-serif;
     font-size: 14px;
@@ -19,7 +35,7 @@
 
 @layer components {
   .card {
-    @apply bg-cse-navylt border border-cse-border rounded-xl;
+    @apply bg-cse-navy/75 border border-white/10 rounded-xl;
   }
   .badge-up {
     @apply text-xs font-mono px-2 py-0.5 rounded-md bg-cse-up/10 text-cse-up border border-cse-up/20;
@@ -37,7 +53,7 @@
     @apply text-cse-gold bg-cse-gold/10 border border-cse-gold/20;
   }
   .input-field {
-    @apply bg-cse-navy border border-cse-border rounded-lg px-3 py-2 text-sm text-white placeholder-cse-muted focus:outline-none focus:border-cse-gold/50 transition-colors;
+    @apply bg-cse-navy/50 border border-white/10 rounded-lg px-3 py-2 text-sm text-white placeholder-cse-muted focus:outline-none focus:border-cse-gold/50 transition-colors;
   }
   .btn-primary {
     @apply bg-cse-gold text-cse-navy font-semibold px-4 py-2 rounded-lg hover:bg-cse-goldlt transition-colors text-sm;
@@ -69,7 +85,7 @@
 }
 
 .shimmer {
-  background: linear-gradient(90deg, #152D52 25%, #1E3050 50%, #152D52 75%);
+  background: linear-gradient(90deg, rgba(255,255,255,.05) 25%, rgba(255,255,255,.11) 50%, rgba(255,255,255,.05) 75%);
   background-size: 200% 100%;
   animation: shimmer 1.5s infinite;
 }

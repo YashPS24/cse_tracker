@@ -203,9 +203,9 @@ export default function CompanyList({ companies, liveTrades, onSelectCompany }) 
   return (
     <div className="card overflow-hidden">
       {/* Top Bar with View Mode Toggle */}
-      <div className="p-4 border-b border-cse-border flex flex-wrap gap-3 items-center justify-between bg-cse-navy/80">
+      <div className="p-4 border-b border-cse-border flex flex-wrap gap-3 items-center justify-between bg-cse-navy/40">
         <div className="flex items-center gap-2">
-          <div className="flex bg-cse-navylt p-1 rounded-lg border border-cse-border text-xs">
+          <div className="flex bg-cse-navy/50 p-1 rounded-lg border border-cse-border text-xs">
             <button
               onClick={() => setViewFilter('all')}
               className={`px-3 py-1.5 rounded-md transition-colors flex items-center gap-1.5 ${
@@ -268,7 +268,7 @@ export default function CompanyList({ companies, liveTrades, onSelectCompany }) 
         </div>
 
         {/* Share class filter pills */}
-        <div className="flex items-center gap-1.5 text-xs bg-cse-navylt p-1 rounded-lg border border-cse-border">
+        <div className="flex items-center gap-1.5 text-xs bg-cse-navy/50 p-1 rounded-lg border border-cse-border">
           <span className="text-[11px] text-cse-muted px-1.5">Class:</span>
           <button
             onClick={() => setShareTypeFilter('all')}
@@ -308,7 +308,7 @@ export default function CompanyList({ companies, liveTrades, onSelectCompany }) 
       {/* Table */}
       <div className="overflow-x-auto">
         <table className="w-full">
-          <thead className="bg-cse-navy/60">
+          <thead className="bg-cse-navy/40">
             <tr>
               <Th field="ticker">Ticker</Th>
               <Th field="name">Company</Th>

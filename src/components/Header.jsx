@@ -17,7 +17,7 @@ export default function Header({ marketData, marketStatus, lastUpdated, onRefres
   const turnover = marketData?.turnover
 
   return (
-    <header className="border-b border-cse-border bg-cse-navy/80 backdrop-blur sticky top-0 z-40">
+    <header className="border-b border-cse-border bg-cse-navy/60 backdrop-blur-lg sticky top-0 z-40">
       <div className="max-w-screen-2xl mx-auto px-4 py-3 flex items-center justify-between gap-4">
 
         {/* Logo */}

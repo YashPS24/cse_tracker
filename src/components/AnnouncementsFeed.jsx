@@ -199,7 +199,7 @@ export default function AnnouncementsFeed({
         </div>
       )}
       {/* Header */}
-      <div className="flex items-center justify-between px-4 py-3 border-b border-cse-border bg-cse-navy/80">
+      <div className="flex items-center justify-between px-4 py-3 border-b border-cse-border bg-cse-navy/40">
         <div className="flex items-center gap-2">
           <Bell size={15} className="text-cse-gold" />
           <span className="text-sm font-medium text-white">Announcements & Market Filings</span>
@@ -291,7 +291,7 @@ export default function AnnouncementsFeed({
             value={companySearch}
             onChange={e => setCompanySearch(e.target.value)}
             placeholder="Filter by company (e.g. COMB, JKH, DIAL)..."
-            className="input-field text-xs pl-8 pr-7 py-1.5 w-full bg-cse-navy/90 border-cse-border text-white"
+            className="input-field text-xs pl-8 pr-7 py-1.5 w-full bg-cse-navy/40 border-cse-border text-white"
           />
           {companySearch && (
             <button

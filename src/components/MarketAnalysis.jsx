@@ -117,7 +117,7 @@ export default function MarketAnalysis({ companies = [], liveTrades = [], onSele
   return (
     <div className="space-y-4">
       {flaggedCount > 0 && (
-        <div className="card p-4 border-cse-warn/30 bg-cse-warn/5 flex items-start gap-3">
+        <div className="card p-4 border-cse-warn/40 flex items-start gap-3">
           <AlertTriangle size={16} className="text-cse-warn shrink-0 mt-0.5" />
           <div className="text-xs text-cse-muted leading-relaxed">
             <div className="text-sm text-white font-medium mb-0.5">{flaggedCount} of {analysed.length} securities are flagged and not ranked</div>
@@ -146,14 +146,14 @@ export default function MarketAnalysis({ companies = [], liveTrades = [], onSele
 
       <div className="card overflow-hidden">
         {/* Share Class & Sector Filter Bar */}
-        <div className="p-4 border-b border-cse-border bg-cse-navy/80 flex flex-wrap gap-3 items-center justify-between">
+        <div className="p-4 border-b border-cse-border bg-cse-navy/40 flex flex-wrap gap-3 items-center justify-between">
           {/* Share Class Toggle: All / Voting (N) / Non-Voting (X) */}
           <div className="flex items-center gap-2">
             <span className="text-xs text-cse-muted flex items-center gap-1">
               <Layers size={13} />
               Share Class:
             </span>
-            <div className="flex bg-cse-navylt p-1 rounded-lg border border-cse-border text-xs">
+            <div className="flex bg-cse-navy/50 p-1 rounded-lg border border-cse-border text-xs">
               <button
                 onClick={() => setShareTypeFilter('all')}
                 className={`px-3 py-1 rounded-md transition-colors ${
@@ -224,7 +224,7 @@ export default function MarketAnalysis({ companies = [], liveTrades = [], onSele
 
         <div className="overflow-x-auto">
           <table className="w-full">
-            <thead className="bg-cse-navy/60">
+            <thead className="bg-cse-navy/40">
               <tr>
                 <th className="text-left text-xs text-cse-muted font-medium py-3 px-3">#</th>
                 <Th k="ticker">Security / Class</Th>

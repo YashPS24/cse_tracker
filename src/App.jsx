@@ -57,7 +57,7 @@ export default function App() {
   }, [allSecurities])
 
   return (
-    <div className="min-h-screen bg-cse-navy font-body">
+    <div className="min-h-screen font-body">
       <Header
         marketData={marketData}
         marketStatus={marketStatus}
@@ -78,7 +78,7 @@ export default function App() {
       )}
 
       {/* Nav */}
-      <div className="border-b border-cse-border bg-cse-navylt/50 sticky top-[57px] z-30 backdrop-blur">
+      <div className="border-b border-cse-border bg-cse-navy/60 sticky top-[57px] z-30 backdrop-blur">
         <div className="max-w-screen-2xl mx-auto px-4 flex gap-1 py-2 overflow-x-auto">
           {NAV_TABS.map(tab => (
             <button

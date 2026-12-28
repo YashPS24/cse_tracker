@@ -17,7 +17,7 @@ export default {
           teal:    '#0D7C6E',
           tealt:   '#14A899',
           slate:   '#1E2D3D',
-          muted:   '#8B9BB4',
+          muted:   '#A3B2C9',
           border:  '#1E3050',
           up:      '#1DB88A',
           down:    '#E84545',
