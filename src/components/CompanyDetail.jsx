@@ -3,7 +3,7 @@ import {
   AreaChart, Area, BarChart, Bar, LineChart, Line,
   XAxis, YAxis, Tooltip, ResponsiveContainer, CartesianGrid, ReferenceLine
 } from 'recharts'
-import { X, TrendingUp, AlertTriangle, CheckCircle, Users, Calendar, Bell, DollarSign, Newspaper, FileText, ExternalLink } from 'lucide-react'
+import { X, TrendingUp, AlertTriangle, CheckCircle, Users, Calendar, Bell, DollarSign, Newspaper, FileText, ExternalLink, Eye, LineChart as LineChartIcon, Coins, Megaphone, Calculator, Network } from 'lucide-react'
 import { projectReturn, calcRiskScore, RISK_LABELS, fmtLKR, fmtPct, calcEPSGrowth } from '../utils/finance'
 import { useStockChart } from '../hooks/useCseData'
 import DataIssueBadge from './DataIssueBadge'
@@ -11,6 +11,7 @@ import { LIVE_AVAILABLE } from '../utils/cseApi'
 
 const CHART_PERIODS = ['1D','1W','1M','3M','6M','1Y']
 const TABS = ['Overview','Financials','Dividends','Announcements','Return Calculator','Related']
+const TAB_ICONS = { Overview: Eye, Financials: LineChartIcon, Dividends: Coins, Announcements: Megaphone, 'Return Calculator': Calculator, Related: Network }
 
 const tooltipStyle = {
   backgroundColor: '#152D52',
@@ -138,12 +139,15 @@ export default function CompanyDetail({ company: c, liveDetail, announcements = 
         </div>
 
         {/* Tabs */}
-        <div className="flex gap-1 px-6 pt-3 border-b border-cse-border">
-          {TABS.map(t => (
-            <button key={t} className={`tab-btn pb-3 rounded-none border-b-2 ${tab === t ? 'border-cse-gold text-cse-gold' : 'border-transparent'}`} onClick={() => setTab(t)}>
-              {t}
+        <div className="flex gap-1 px-6 pt-3 border-b border-cse-border overflow-x-auto shrink-0">
+          {TABS.map(t => {
+            const Icon = TAB_ICONS[t]
+            return (
+            <button key={t} className={`tab-btn px-2 pb-3 rounded-none border-b-2 ${tab === t ? 'border-cse-gold text-cse-gold' : 'border-transparent'}`} onClick={() => setTab(t)}>
+              <Icon size={14} className="shrink-0" aria-hidden="true" />{t}
             </button>
-          ))}
+            )
+          })}
         </div>
 
         <div className="flex-1 px-6 py-5 space-y-6">

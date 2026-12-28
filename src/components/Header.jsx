@@ -1,5 +1,5 @@
 import { useState, useEffect } from 'react'
-import { RefreshCw, TrendingUp, Bell, Activity } from 'lucide-react'
+import { RefreshCw, Bell } from 'lucide-react'
 
 export default function Header({ marketData, marketStatus, lastUpdated, onRefresh, hasNewAnnouncements, liveUnavailable }) {
   const [time, setTime] = useState(new Date())
@@ -22,9 +22,7 @@ export default function Header({ marketData, marketStatus, lastUpdated, onRefres
 
         {/* Logo */}
         <div className="flex items-center gap-3 shrink-0">
-          <div className="w-8 h-8 rounded-lg bg-cse-gold/10 border border-cse-gold/30 flex items-center justify-center">
-            <TrendingUp size={16} className="text-cse-gold" />
-          </div>
+          <img src={`${import.meta.env.BASE_URL}favicon.svg`} alt="" width="36" height="36" className="rounded-lg" />
           <div>
             <div className="font-display text-white text-base leading-none">CSE Tracker</div>
             <div className="text-cse-muted text-xs mt-0.5">Colombo Stock Exchange</div>

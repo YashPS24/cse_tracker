@@ -31,7 +31,7 @@
     @apply text-xs font-mono px-2 py-0.5 rounded-md bg-white/5 text-cse-muted border border-cse-border;
   }
   .tab-btn {
-    @apply px-4 py-2 text-sm font-medium rounded-lg transition-all duration-200 text-cse-muted hover:text-white hover:bg-white/5;
+    @apply inline-flex items-center gap-1.5 whitespace-nowrap px-4 py-2 text-sm font-medium rounded-lg transition-all duration-200 text-cse-muted hover:text-white hover:bg-white/5;
   }
   .tab-btn.active {
     @apply text-cse-gold bg-cse-gold/10 border border-cse-gold/20;

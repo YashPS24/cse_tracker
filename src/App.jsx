@@ -1,4 +1,5 @@
 import { useState, useCallback, useMemo } from 'react'
+import { LayoutDashboard, Building2, BarChart3, Megaphone } from 'lucide-react'
 import Header         from './components/Header'
 import MarketOverview from './components/MarketOverview'
 import CompanyList    from './components/CompanyList'
@@ -11,6 +12,12 @@ import { buildAnalyzableSecurities } from './data/allCseCompanies'
 import { LIVE_AVAILABLE } from './utils/cseApi'
 
 const NAV_TABS = ['Dashboard', 'Companies', 'Market Analysis', 'Announcements']
+const NAV_ICONS = { Dashboard: LayoutDashboard, Companies: Building2, 'Market Analysis': BarChart3, Announcements: Megaphone }
+
+function TabIcon({ name, size = 15, className = '' }) {
+  const Icon = NAV_ICONS[name]
+  return <Icon size={size} className={`shrink-0 ${className}`} aria-hidden="true" />
+}
 
 export default function App() {
   const [activeTab, setActiveTab]       = useState('Dashboard')
@@ -72,13 +79,14 @@ export default function App() {
 
       {/* Nav */}
       <div className="border-b border-cse-border bg-cse-navylt/50 sticky top-[57px] z-30 backdrop-blur">
-        <div className="max-w-screen-2xl mx-auto px-4 flex gap-1 py-2">
+        <div className="max-w-screen-2xl mx-auto px-4 flex gap-1 py-2 overflow-x-auto">
           {NAV_TABS.map(tab => (
             <button
               key={tab}
               onClick={() => { setActiveTab(tab); if (tab === 'Announcements') clearNew() }}
               className={`tab-btn ${activeTab === tab ? 'active' : ''}`}
             >
+              <TabIcon name={tab} />
               {tab}
               {tab === 'Announcements' && hasNew && (
                 <span className="ml-1.5 w-2 h-2 rounded-full bg-cse-down inline-block" />
@@ -109,7 +117,7 @@ export default function App() {
             <div className="grid grid-cols-1 xl:grid-cols-3 gap-6">
               <div className="xl:col-span-2">
                 <div className="mb-3 flex items-center justify-between">
-                  <h2 className="text-sm font-medium text-white">Featured companies</h2>
+                  <h2 className="text-sm font-medium text-white flex items-center gap-2"><TabIcon name="Companies" className="text-cse-gold" />Featured companies</h2>
                   <button
                     onClick={() => setActiveTab('Companies')}
                     className="text-xs text-cse-muted hover:text-white"
@@ -125,7 +133,7 @@ export default function App() {
               </div>
               <div>
                 <div className="mb-3">
-                  <h2 className="text-sm font-medium text-white">Latest announcements</h2>
+                  <h2 className="text-sm font-medium text-white flex items-center gap-2"><TabIcon name="Announcements" className="text-cse-gold" />Latest announcements</h2>
                 </div>
                 <AnnouncementsFeed
                   announcements={announcements}
@@ -145,7 +153,7 @@ export default function App() {
         {activeTab === 'Companies' && (
           <div>
             <div className="mb-4">
-              <h1 className="font-display text-2xl text-white">All Companies</h1>
+              <h1 className="font-display text-2xl text-white flex items-center gap-2.5"><TabIcon name="Companies" size={22} className="text-cse-gold" />All Companies</h1>
               <p className="text-cse-muted text-sm mt-1">
                 {allSecurities.length} listed securities (Ordinary Voting &amp; Non-Voting) across all sectors. {LIVE_AVAILABLE ? 'Live prices from CSE, updated every 5 minutes.' : 'Prices shown are from the built-in data (live prices work when running locally).'}
               </p>
@@ -161,7 +169,7 @@ export default function App() {
         {activeTab === 'Market Analysis' && (
           <div>
             <div className="mb-4">
-              <h1 className="font-display text-2xl text-white">Market Analysis</h1>
+              <h1 className="font-display text-2xl text-white flex items-center gap-2.5"><TabIcon name="Market Analysis" size={22} className="text-cse-gold" />Market Analysis</h1>
               <p className="text-cse-muted text-sm mt-1">
                 Multi-factor scoring, Ordinary Voting (N) vs Non-Voting (X) comparative analysis, and 10-year valuation trends across CSE companies.
               </p>
@@ -177,7 +185,7 @@ export default function App() {
         {activeTab === 'Announcements' && (
           <div>
             <div className="mb-4">
-              <h1 className="font-display text-2xl text-white">Announcements & Filings</h1>
+              <h1 className="font-display text-2xl text-white flex items-center gap-2.5"><TabIcon name="Announcements" size={22} className="text-cse-gold" />Announcements & Filings</h1>
               <p className="text-cse-muted text-sm mt-1">
                 Annual reports, quarterly results, dividend declarations, and corporate news from the Colombo Stock Exchange. {LIVE_AVAILABLE ? 'Auto-refreshes every 10 minutes.' : 'Live announcements are available when running locally.'}
               </p>
