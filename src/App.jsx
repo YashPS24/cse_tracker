@@ -64,7 +64,7 @@ export default function App() {
         <div className="border-b border-cse-gold/20 bg-cse-gold/5">
           <div className="max-w-screen-2xl mx-auto px-4 py-2 text-xs text-cse-muted">
             <span className="text-cse-gold font-medium">Public site:</span> live CSE prices and announcements aren't available here because the CSE only serves its data to its own website.
-            Company financials, dividends and calculators work fully. For live data, run CSE Tracker on your own computer:{' '}
+            Company financials, dividends and calculators use built-in figures that haven't been verified. For live data, run CSE Tracker on your own computer:{' '}
             <a href="https://github.com/YashPS24/cse_tracker#live-data-on-your-own-computer" target="_blank" rel="noreferrer" className="text-cse-gold hover:underline">how ↗</a>
           </div>
         </div>

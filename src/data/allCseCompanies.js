@@ -1,4 +1,5 @@
 import { DECADE_FINANCIALS } from './decadeFinancials.js'
+import { getDataIssue, livePriceMap } from './dataQuality.js'
 
 /**
  * Master directory of Colombo Stock Exchange (CSE) listed securities.
@@ -370,5 +371,6 @@ export function buildAnalyzableSecurities(seedCompanies = [], liveTrades = []) {
     })
   }
 
-  return results
+  const livePrices = livePriceMap(liveTrades)
+  return results.map(r => ({ ...r, dataIssue: getDataIssue(r.symbol, livePrices) }))
 }

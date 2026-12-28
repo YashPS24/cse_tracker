@@ -2,6 +2,8 @@ import { useState, useMemo } from 'react'
 import { Search, ChevronUp, ChevronDown, ExternalLink, ShieldCheck, Zap } from 'lucide-react'
 import { SECTORS } from '../data/seedCompanies'
 import { CSE_ALL_COMPANIES } from '../data/allCseCompanies'
+import { getDataIssue, livePriceMap } from '../data/dataQuality'
+import DataIssueBadge from './DataIssueBadge'
 import { calcRiskScore, RISK_LABELS, fmtPct } from '../utils/finance'
 
 const SORT_FIELDS = {
@@ -149,7 +151,8 @@ export default function CompanyList({ companies, liveTrades, onSelectCompany }) 
       })
     }
 
-    return Array.from(companyMap.values())
+    const livePrices = livePriceMap(liveTrades)
+    return Array.from(companyMap.values()).map(c => ({ ...c, dataIssue: getDataIssue(c.symbol, livePrices) }))
   }, [companies, liveTrades])
 
   const filtered = useMemo(() => {
@@ -386,6 +389,7 @@ function CompanyRow({ company: c, onSelect }) {
       <td className="py-3 px-3">
         <div className="text-sm text-white font-medium max-w-[200px] truncate" title={c.name}>{c.name}</div>
         <div className="text-xs text-cse-muted truncate max-w-[200px]">{c.ownerGroup}</div>
+        <DataIssueBadge issue={c.dataIssue} />
       </td>
       <td className="py-3 px-3">
         <span className="text-xs text-cse-muted border border-cse-border px-2 py-0.5 rounded">{c.sector}</span>
@@ -418,7 +422,7 @@ function CompanyRow({ company: c, onSelect }) {
         )}
       </td>
       <td className="py-3 px-3">
-        <RiskBadge score={c.riskScore} />
+        {c.dataIssue ? <span className="text-cse-muted text-sm" title="Not rated: figures are flagged">—</span> : <RiskBadge score={c.riskScore} />}
       </td>
       <td className="py-3 px-3">
         {c.hasFullHistory ? (

@@ -118,7 +118,9 @@ export function analyseCompany(company, livePrice, weights = DEFAULT_WEIGHTS) {
     score += v * w
     scoreInputs++
   }
-  const scoreComplete = scoreInputs > 0
+  // Never score a company whose built-in figures are known to be wrong or outdated
+  const dataIssue = company.dataIssue || null
+  const scoreComplete = scoreInputs > 0 && !dataIssue
 
   const exemptDE = LEVERAGED_SECTORS.has(company.sector)
   const signals = {
@@ -137,7 +139,7 @@ export function analyseCompany(company, livePrice, weights = DEFAULT_WEIGHTS) {
     shareType: company.shareType || (company.symbol?.includes('.X') ? 'X' : 'N'),
     shareClass: company.shareClass || (company.symbol?.includes('.X') ? 'Non-Voting' : 'Voting'),
     factors, score: scoreComplete ? round(score, 2) : null, navSource, signals,
-    signalsPassed: evaluated.filter(Boolean).length, signalsTotal: evaluated.length,
+    dataIssue, signalsPassed: evaluated.filter(Boolean).length, signalsTotal: evaluated.length,
     tenYear, history, coverage,
   }
 }

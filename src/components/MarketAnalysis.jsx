@@ -2,6 +2,8 @@ import { useState, useMemo } from 'react'
 import { Search, CheckCircle, AlertTriangle, ChevronDown, ChevronUp, Layers, Info } from 'lucide-react'
 import { LineChart, Line, XAxis, YAxis, Tooltip, ResponsiveContainer, CartesianGrid, ReferenceLine } from 'recharts'
 import { SECTORS } from '../data/seedCompanies'
+import DataIssueBadge from './DataIssueBadge'
+import { DATA_CHECKED_ON } from '../data/dataQuality'
 import { analyseMarket, DEFAULT_WEIGHTS, THRESHOLDS, MIN_YEARS } from '../utils/analysis'
 
 const tooltipStyle = { backgroundColor: '#152D52', border: '1px solid #1E3050', borderRadius: 8, color: '#E8EDF5', fontSize: 12 }
@@ -25,6 +27,7 @@ const WEIGHT_FACTORS = [
 ]
 
 function cellColor(a, key) {
+  if (a.dataIssue) return 'text-cse-muted/60'
   const s = a.signals[key]
   if (s === true) return 'text-cse-up'
   if (s === false) return 'text-cse-down'
@@ -40,6 +43,7 @@ export default function MarketAnalysis({ companies = [], liveTrades = [], onSele
   const [sortKey, setSortKey]           = useState('score')
   const [sortDir, setSortDir]           = useState('desc')
   const [expanded, setExpanded]         = useState(null)
+  const [hideFlagged, setHideFlagged]   = useState(false)
 
   const priceMap = useMemo(() => {
     const m = {}
@@ -67,24 +71,28 @@ export default function MarketAnalysis({ companies = [], liveTrades = [], onSele
     return { all, n, x }
   }, [analysed])
 
+  const flaggedCount = useMemo(() => analysed.filter(a => a.dataIssue).length, [analysed])
+
   const rows = useMemo(() => {
     const q = search.toLowerCase().trim()
     const list = analysed.filter(a => {
       const matchSector = !sector || a.sector === sector
       const matchSearch = !q || a.name.toLowerCase().includes(q) || a.ticker.toLowerCase().includes(q) || (a.symbol || '').toLowerCase().includes(q)
       const matchShareType = shareTypeFilter === 'all' || a.shareType === shareTypeFilter
-      return matchSector && matchSearch && matchShareType
+      return matchSector && matchSearch && matchShareType && !(hideFlagged && a.dataIssue)
     })
 
     const dir = sortDir === 'asc' ? 1 : -1
     const val = a => (sortKey === 'score' ? a.score : sortKey === 'ticker' ? a.ticker : a.factors[sortKey])
     return [...list].sort((a, b) => {
+      // Flagged companies always go last, whatever the sort column
+      if (!!a.dataIssue !== !!b.dataIssue) return a.dataIssue ? 1 : -1
       const x = val(a), y = val(b)
       if (x === null || x === undefined) return 1
       if (y === null || y === undefined) return -1
       return (typeof x === 'string' ? x.localeCompare(y) : x - y) * dir
     })
-  }, [analysed, search, sector, shareTypeFilter, sortKey, sortDir])
+  }, [analysed, search, sector, shareTypeFilter, hideFlagged, sortKey, sortDir])
 
   function toggleSort(key) {
     if (sortKey === key) setSortDir(d => (d === 'asc' ? 'desc' : 'asc'))
@@ -108,6 +116,16 @@ export default function MarketAnalysis({ companies = [], liveTrades = [], onSele
 
   return (
     <div className="space-y-4">
+      {flaggedCount > 0 && (
+        <div className="card p-4 border-cse-warn/30 bg-cse-warn/5 flex items-start gap-3">
+          <AlertTriangle size={16} className="text-cse-warn shrink-0 mt-0.5" />
+          <div className="text-xs text-cse-muted leading-relaxed">
+            <div className="text-sm text-white font-medium mb-0.5">{flaggedCount} of {analysed.length} securities are flagged and not ranked</div>
+            Their built-in figures don't match the real CSE: outdated prices, symbols that don't exist, or the wrong company. The others passed a price check only (last full check {DATA_CHECKED_ON}); their financials haven't been verified against annual reports. Check official filings before relying on any score.
+          </div>
+        </div>
+      )}
+
       {/* Scoring weights configuration */}
       <div className="card p-4 flex flex-wrap items-center gap-x-6 gap-y-3">
         <div>
@@ -190,6 +208,10 @@ export default function MarketAnalysis({ companies = [], liveTrades = [], onSele
             <input type="checkbox" className="accent-cse-gold" checked={onlyComplete} onChange={e => setOnlyComplete(e.target.checked)} />
             Require {MIN_YEARS}-year complete history
           </label>
+          <label className="flex items-center gap-2 text-xs text-cse-muted cursor-pointer select-none">
+            <input type="checkbox" className="accent-cse-gold" checked={hideFlagged} onChange={e => setHideFlagged(e.target.checked)} />
+            Hide flagged ({flaggedCount})
+          </label>
         </div>
 
         {/* N vs X Educational Tip */}
@@ -261,6 +283,7 @@ function AnalysisRow({ a, open, onToggle, onOpenDetail }) {
             )}
           </div>
           <div className="text-xs text-cse-muted truncate max-w-[180px]">{a.name}</div>
+          <DataIssueBadge issue={a.dataIssue} />
         </td>
         <td className="py-3 px-3">
           <span className="text-xs text-cse-muted border border-cse-border px-1.5 py-0.5 rounded whitespace-nowrap">
@@ -270,7 +293,7 @@ function AnalysisRow({ a, open, onToggle, onOpenDetail }) {
         {COLUMNS.map(c => {
           const v = a.factors[c.key]
           return (
-            <td key={c.key} className={`py-3 px-3 font-mono text-sm ${c.signal ? cellColor(a, c.key) : 'text-white'}`}>
+            <td key={c.key} className={`py-3 px-3 font-mono text-sm ${c.signal || a.dataIssue ? cellColor(a, c.key) : 'text-white'}`}>
               {v === null ? <span className="text-cse-muted">—</span> : c.fmt(v)}
               {c.key === 'nav' && a.navSource === 'derived' && <span className="text-cse-warn" title="NAV derived from equity ÷ implied shares">*</span>}
             </td>
@@ -299,6 +322,7 @@ function AnalysisRow({ a, open, onToggle, onOpenDetail }) {
       {open && (
         <tr className="border-b border-cse-border bg-cse-navy/40">
           <td colSpan={COLUMNS.length + 5} className="p-4">
+            <DataIssueBadge issue={a.dataIssue} full />
             {isX && (
               <div className="mb-3 text-xs bg-purple-500/10 text-purple-200 border border-purple-500/30 rounded p-2.5 flex items-center gap-2">
                 <Info size={14} className="text-purple-400 shrink-0" />

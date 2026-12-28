@@ -6,6 +6,7 @@ import {
 import { X, TrendingUp, AlertTriangle, CheckCircle, Users, Calendar, Bell, DollarSign, Newspaper, FileText, ExternalLink } from 'lucide-react'
 import { projectReturn, calcRiskScore, RISK_LABELS, fmtLKR, fmtPct, calcEPSGrowth } from '../utils/finance'
 import { useStockChart } from '../hooks/useCseData'
+import DataIssueBadge from './DataIssueBadge'
 import { LIVE_AVAILABLE } from '../utils/cseApi'
 
 const CHART_PERIODS = ['1D','1W','1M','3M','6M','1Y']
@@ -111,12 +112,14 @@ export default function CompanyDetail({ company: c, liveDetail, announcements = 
           <div>
             <div className="flex items-center gap-3">
               <span className="font-mono text-cse-gold text-lg font-medium">{c.ticker}</span>
-              <span
-                className="text-xs px-2 py-0.5 rounded border font-medium"
-                style={{ color: risk.color, borderColor: risk.color + '40', background: risk.color + '15' }}
-              >
-                {risk.label} risk
-              </span>
+              {c.dataIssue ? <DataIssueBadge issue={c.dataIssue} /> : (
+                <span
+                  className="text-xs px-2 py-0.5 rounded border font-medium"
+                  style={{ color: risk.color, borderColor: risk.color + '40', background: risk.color + '15' }}
+                >
+                  {risk.label} risk
+                </span>
+              )}
             </div>
             <div className="font-display text-white text-xl mt-1">{c.name}</div>
             <div className="text-cse-muted text-sm mt-0.5">{c.sector} · {c.ownerGroup}</div>
@@ -144,6 +147,7 @@ export default function CompanyDetail({ company: c, liveDetail, announcements = 
         </div>
 
         <div className="flex-1 px-6 py-5 space-y-6">
+          <DataIssueBadge issue={c.dataIssue} full />
 
           {/* ── OVERVIEW ── */}
           {tab === 'Overview' && (
